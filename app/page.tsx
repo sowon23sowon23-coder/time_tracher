@@ -195,6 +195,20 @@ export default function Page() {
 
   useEffect(() => {
     if (!hydrated) return;
+    if (!timerState.isRunning || timerState.isPaused) return;
+
+    const syncOnVisible = () => {
+      if (document.visibilityState === "visible") {
+        setElapsedSeconds(nowSeconds(timerState));
+      }
+    };
+
+    document.addEventListener("visibilitychange", syncOnVisible);
+    return () => document.removeEventListener("visibilitychange", syncOnVisible);
+  }, [hydrated, timerState]);
+
+  useEffect(() => {
+    if (!hydrated) return;
 
     const autoSaveIfNeeded = () => {
       if (autoSavedRef.current) return;
@@ -225,14 +239,11 @@ export default function Page() {
       saveSessionStart(null);
     };
 
-    const onPageHide = () => autoSaveIfNeeded();
     const onBeforeUnload = () => autoSaveIfNeeded();
 
-    window.addEventListener("pagehide", onPageHide);
     window.addEventListener("beforeunload", onBeforeUnload);
 
     return () => {
-      window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("beforeunload", onBeforeUnload);
     };
   }, [hydrated, timerState, sessionStartIso, draft, currentDate]);
